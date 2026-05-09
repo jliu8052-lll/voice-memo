@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="备忘">
+<meta name="theme-color" content="#1a1a1a">
+<title>语音备忘</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=Noto+Serif+SC:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1a1a;
+    --paper: #f5f1ea;
+    --paper-dim: #ebe6dc;
+    --ink-soft: #4a4a4a;
+    --ink-fade: #8a8479;
+    --line: rgba(26, 26, 26, 0.12);
+    --accent: #8b1a1a;
+    --serif-en: 'Cormorant Garamond', serif;
+    --serif-cn: 'Noto Serif SC', serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body {
+    font-family: var(--serif-cn), var(--serif-en), serif;
+    background: var(--paper); color: var(--ink); font-weight: 300;
+    -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none;
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background-image:
+      radial-gradient(circle at 20% 30%, rgba(0,0,0,0.015) 1px, transparent 1px),
+      radial-gradient(circle at 70% 60%, rgba(0,0,0,0.02) 1px, transparent 1px),
+      radial-gradient(circle at 40% 80%, rgba(0,0,0,0.01) 1px, transparent 1px);
+    background-size: 3px 3px, 5px 5px, 7px 7px;
+    pointer-events: none; z-index: 1;
+  }
+  .app {
+    height: 100%; display: flex; flex-direction: column;
+    position: relative; z-index: 2;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  header { padding: 28px 28px 20px; border-bottom: 1px solid var(--line); position: relative; }
+  .title {
+    font-family: var(--serif-en); font-size: 13px; font-weight: 400;
+    letter-spacing: 0.32em; text-transform: uppercase;
+    color: var(--ink-fade); margin-bottom: 4px;
+  }
+  .subtitle {
+    font-family: var(--serif-cn); font-size: 22px; font-weight: 400;
+    letter-spacing: 0.05em; color: var(--ink);
+  }
+  .count {
+    position: absolute; top: 32px; right: 28px;
+    font-family: var(--serif-en); font-size: 11px; letter-spacing: 0.2em;
+    color: var(--ink-fade);
+  }
+  .list-wrap { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .list { padding: 8px 0 140px; }
+  .empty { padding: 80px 28px; text-align: center; color: var(--ink-fade); }
+  .empty-mark {
+    font-family: var(--serif-en); font-size: 36px; font-weight: 300;
+    letter-spacing: 0.1em; margin-bottom: 16px; opacity: 0.4;
+  }
+  .empty-text { font-size: 14px; line-height: 1.8; letter-spacing: 0.05em; }
+  .item {
+    padding: 18px 28px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: flex-start; gap: 16px;
+    cursor: pointer; transition: background 0.2s;
+  }
+  .item:active { background: var(--paper-dim); }
+  .item.expanded { background: var(--paper-dim); }
+  .item-num {
+    font-family: var(--serif-en); font-size: 11px; letter-spacing: 0.15em;
+    color: var(--ink-fade); min-width: 28px;
+    font-variant-numeric: tabular-nums; padding-top: 3px;
+  }
+  .item-body { flex: 1; min-width: 0; }
+  .item-title {
+    font-family: var(--serif-cn); font-size: 16px; letter-spacing: 0.04em;
+    color: var(--ink); margin-bottom: 3px; font-variant-numeric: tabular-nums;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .item-meta {
+    font-family: var(--serif-en); font-size: 11px; letter-spacing: 0.18em;
+    color: var(--ink-fade); text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+  }
+  .item-meta .dot { margin: 0 8px; opacity: 0.5; }
+  .item-note-preview {
+    font-family: var(--serif-cn); font-size: 12px; color: var(--ink-fade);
+    margin-top: 6px; line-height: 1.5;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    letter-spacing: 0.03em;
+  }
+  .panel {
+    display: none; padding: 4px 28px 24px; border-bottom: 1px solid var(--line);
+    background: var(--paper-dim); animation: slideDown 0.25s ease-out;
+  }
+  .panel.show { display: block; }
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .field { margin-bottom: 14px; }
+  .field-label {
+    font-family: var(--serif-en); font-size: 10px; letter-spacing: 0.25em;
+    text-transform: uppercase; color: var(--ink-fade);
+    margin-bottom: 6px; display: block;
+  }
+  .field-input, .field-textarea {
+    width: 100%; background: var(--paper); border: 1px solid var(--line);
+    padding: 10px 12px; font-family: var(--serif-cn); font-size: 14px;
+    letter-spacing: 0.03em; color: var(--ink); line-height: 1.6;
+    border-radius: 0; outline: none; transition: border-color 0.2s;
+    user-select: text; -webkit-user-select: text;
+    -webkit-appearance: none; appearance: none;
+  }
+  .field-input:focus, .field-textarea:focus { border-color: var(--ink); }
+  .field-textarea { resize: none; min-height: 72px; font-family: var(--serif-cn); }
+  .field-meta {
+    font-family: var(--serif-en); font-size: 10px; letter-spacing: 0.2em;
+    color: var(--ink-fade); margin-top: 4px; text-align: right;
+    text-transform: uppercase; min-height: 14px;
+  }
+  .field-meta.saved { color: var(--ink-soft); }
+  .player { display: flex; align-items: center; gap: 14px; padding: 12px 0 14px; }
+  .play-btn {
+    width: 38px; height: 38px; border-radius: 50%;
+    border: 1px solid var(--ink); background: transparent;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: all 0.2s; color: var(--ink);
+  }
+  .play-btn:active { background: var(--ink); color: var(--paper); }
+  .play-btn svg { width: 12px; height: 12px; }
+  .progress { flex: 1; height: 1px; background: var(--line); position: relative; }
+  .progress-fill {
+    position: absolute; inset: 0; background: var(--ink);
+    transform-origin: left; transform: scaleX(0);
+    transition: transform 0.1s linear;
+  }
+  .time-display {
+    font-family: var(--serif-en); font-size: 11px; letter-spacing: 0.1em;
+    color: var(--ink-fade); font-variant-numeric: tabular-nums;
+    min-width: 70px; text-align: right;
+  }
+  .actions { display: flex; gap: 8px; margin-top: 6px; }
+  .action-btn {
+    flex: 1; padding: 11px; background: transparent;
+    border: 1px solid var(--ink); color: var(--ink);
+    font-family: var(--serif-cn); font-size: 12px; letter-spacing: 0.15em;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .action-btn:active { background: var(--ink); color: var(--paper); }
+  .action-btn.delete { border-color: var(--accent); color: var(--accent); }
+  .action-btn.delete:active { background: var(--accent); color: var(--paper); }
+  .record-area {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    padding: 24px 28px calc(24px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, transparent, var(--paper) 30%);
+    pointer-events: none; z-index: 10;
+  }
+  .record-btn {
+    width: 72px; height: 72px; border-radius: 50%;
+    border: 1px solid var(--ink); background: var(--paper);
+    cursor: pointer; margin: 0 auto;
+    display: flex; align-items: center; justify-content: center;
+    pointer-events: auto; position: relative; transition: all 0.3s;
+  }
+  .record-btn::before {
+    content: ''; position: absolute; inset: -6px;
+    border: 1px solid var(--ink); border-radius: 50%;
+    opacity: 0.2; transition: opacity 0.3s;
+  }
+  .record-dot {
+    width: 24px; height: 24px; background: var(--accent);
+    border-radius: 50%; transition: all 0.3s ease;
+  }
+  .record-btn.recording { border-color: var(--accent); }
+  .record-btn.recording::before {
+    border-color: var(--accent); opacity: 0.5;
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  .record-btn.recording .record-dot { width: 18px; height: 18px; border-radius: 3px; }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 0.3; }
+    50% { transform: scale(1.15); opacity: 0.6; }
+  }
+  .record-status {
+    text-align: center; margin-top: 12px;
+    font-family: var(--serif-en); font-size: 11px; letter-spacing: 0.25em;
+    text-transform: uppercase; color: var(--ink-fade);
+    height: 14px; font-variant-numeric: tabular-nums;
+  }
+  .record-status.active { color: var(--accent); }
+  .toast {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background: var(--ink); color: var(--paper);
+    padding: 14px 24px; font-size: 13px; letter-spacing: 0.08em;
+    z-index: 100; opacity: 0; pointer-events: none;
+    transition: opacity 0.3s; max-width: 80%; text-align: center; line-height: 1.5;
+  }
+  .toast.show { opacity: 1; }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.4);
+    z-index: 50; display: none; align-items: center; justify-content: center;
+    padding: 28px;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: var(--paper); padding: 28px;
+    max-width: 320px; width: 100%; border: 1px solid var(--ink);
+  }
+  .modal-title { font-size: 16px; margin-bottom: 8px; letter-spacing: 0.05em; }
+  .modal-text {
+    font-size: 13px; color: var(--ink-soft); line-height: 1.7;
+    margin-bottom: 20px; letter-spacing: 0.03em;
+  }
+  .modal-actions { display: flex; gap: 8px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title">Voice Memo</div>
+    <div class="subtitle">语 · 音 · 备 · 忘</div>
+    <div class="count" id="count">— 条</div>
+  </header>
+  <div class="list-wrap"><div class="list" id="list"></div></div>
+  <div class="record-area">
+    <button class="record-btn" id="recordBtn" aria-label="录音">
+      <div class="record-dot"></div>
+    </button>
+    <div class="record-status" id="status">按下录音</div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">删除备忘</div>
+    <div class="modal-text" id="modalText">此操作无法撤销，确认删除？</div>
+    <div class="modal-actions">
+      <button class="action-btn" id="modalCancel">取消</button>
+      <button class="action-btn delete" id="modalConfirm">删除</button>
+    </div>
+  </div>
+</div>
+<script>
+const DB_NAME = 'voiceMemo', STORE = 'recordings', VER = 1;
+let db;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, VER);
+    req.onupgradeneeded = (e) => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: 'id' });
+    };
+    req.onsuccess = () => { db = req.result; resolve(db); };
+    req.onerror = () => reject(req.error);
+  });
+}
+function dbAdd(rec) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).put(rec);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
+function dbGet(id) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly');
+    const req = tx.objectStore(STORE).get(id);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+function dbAll() {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly');
+    const req = tx.objectStore(STORE).getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+function dbDel(id) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).delete(id);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+let mediaRecorder = null, audioChunks = [], recordStart = 0;
+let recordTimer = null, isRecording = false;
+let currentAudio = null, currentExpandedId = null;
+const saveTimers = {}, pendingSaves = {};
+const MAX_DURATION = 5 * 60;
+
+const pad = n => String(n).padStart(2, '0');
+const fmtTime = d => `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const fmtDuration = sec => `${pad(Math.floor(sec/60))}:${pad(Math.floor(sec%60))}`;
+const escapeHTML = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function toast(msg, ms = 1800) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+async function render() {
+  const items = await dbAll();
+  items.sort((a, b) => b.id - a.id);
+  const list = document.getElementById('list');
+  document.getElementById('count').textContent = items.length === 0 ? '— 条' : `${items.length} 条`;
+
+  if (items.length === 0) {
+    list.innerHTML = `<div class="empty"><div class="empty-mark">∅</div><div class="empty-text">尚无录音<br>按下下方按钮开始</div></div>`;
+    return;
+  }
+
+  list.innerHTML = items.map((item, idx) => {
+    const d = new Date(item.id);
+    const num = pad(items.length - idx);
+    const timeStr = fmtTime(d);
+    const hasTitle = item.title && item.title.trim();
+    const titleText = hasTitle ? item.title : timeStr;
+    const noteText = item.note && item.note.trim() ? item.note.trim() : '';
+    return `
+      <div class="item" data-id="${item.id}">
+        <div class="item-num">${num}</div>
+        <div class="item-body">
+          <div class="item-title">${escapeHTML(titleText)}</div>
+          <div class="item-meta">
+            ${hasTitle ? `<span>${timeStr}</span><span class="dot">·</span>` : ''}
+            <span>${fmtDuration(item.duration)}</span>
+          </div>
+          ${noteText ? `<div class="item-note-preview">${escapeHTML(noteText)}</div>` : ''}
+        </div>
+      </div>
+      <div class="panel" data-panel="${item.id}">
+        <div class="field">
+          <label class="field-label">标题</label>
+          <input class="field-input" type="text" data-title-input="${item.id}"
+            value="${hasTitle ? escapeHTML(item.title) : ''}"
+            placeholder="为这条录音命名（留空则用时间）" maxlength="80">
+        </div>
+        <div class="field">
+          <label class="field-label">备注</label>
+          <textarea class="field-textarea" data-note-input="${item.id}"
+            placeholder="记下要点、关键词、待办……" rows="3">${item.note ? escapeHTML(item.note) : ''}</textarea>
+          <div class="field-meta" data-save-status="${item.id}"></div>
+        </div>
+        <div class="player">
+          <button class="play-btn" data-play="${item.id}" aria-label="播放">
+            <svg viewBox="0 0 12 12" fill="currentColor"><polygon points="2,1 11,6 2,11"/></svg>
+          </button>
+          <div class="progress"><div class="progress-fill" data-progress="${item.id}"></div></div>
+          <div class="time-display" data-display="${item.id}">${fmtDuration(0)} / ${fmtDuration(item.duration)}</div>
+        </div>
+        <div class="actions">
+          <button class="action-btn delete" data-delete="${item.id}">删除</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  attachListHandlers();
+
+  if (currentExpandedId) {
+    const panel = document.querySelector(`[data-panel="${currentExpandedId}"]`);
+    const item = document.querySelector(`[data-id="${currentExpandedId}"]`);
+    if (panel && item) { panel.classList.add('show'); item.classList.add('expanded'); }
+  }
+}
+
+function attachListHandlers() {
+  document.querySelectorAll('.item').forEach(el => {
+    el.addEventListener('click', () => toggleExpand(Number(el.dataset.id)));
+  });
+  document.querySelectorAll('[data-play]').forEach(el => {
+    el.addEventListener('click', e => { e.stopPropagation(); togglePlay(Number(el.dataset.play)); });
+  });
+  document.querySelectorAll('[data-delete]').forEach(el => {
+    el.addEventListener('click', e => { e.stopPropagation(); askDelete(Number(el.dataset.delete)); });
+  });
+  document.querySelectorAll('[data-title-input]').forEach(el => {
+    const id = Number(el.dataset.titleInput);
+    el.addEventListener('click', e => e.stopPropagation());
+    el.addEventListener('input', () => scheduleSave(id, 'title', el.value));
+    el.addEventListener('blur', () => flushSave(id));
+  });
+  document.querySelectorAll('[data-note-input]').forEach(el => {
+    const id = Number(el.dataset.noteInput);
+    el.addEventListener('click', e => e.stopPropagation());
+    el.addEventListener('input', () => scheduleSave(id, 'note', el.value));
+    el.addEventListener('blur', () => flushSave(id));
+  });
+  document.querySelectorAll('.panel').forEach(el => {
+    el.addEventListener('click', e => e.stopPropagation());
+  });
+}
+
+function scheduleSave(id, field, value) {
+  pendingSaves[id] = pendingSaves[id] || {};
+  pendingSaves[id][field] = value;
+  const status = document.querySelector(`[data-save-status="${id}"]`);
+  if (status) {
+    status.textContent = '编辑中…';
+    status.classList.remove('saved');
+  }
+  clearTimeout(saveTimers[id]);
+  saveTimers[id] = setTimeout(() => flushSave(id), 600);
+}
+
+async function flushSave(id) {
+  if (!pendingSaves[id]) return;
+  const updates = pendingSaves[id];
+  delete pendingSaves[id];
+  clearTimeout(saveTimers[id]);
+
+  const rec = await dbGet(id);
+  if (!rec) return;
+  if ('title' in updates) rec.title = updates.title;
+  if ('note' in updates) rec.note = updates.note;
+  await dbAdd(rec);
+
+  const status = document.querySelector(`[data-save-status="${id}"]`);
+  if (status) { status.textContent = '已保存'; status.classList.add('saved'); }
+  refreshItemDisplay(id, rec);
+}
+
+function refreshItemDisplay(id, rec) {
+  const itemEl = document.querySelector(`.item[data-id="${id}"]`);
+  if (!itemEl) return;
+  const titleEl = itemEl.querySelector('.item-title');
+  const metaEl = itemEl.querySelector('.item-meta');
+  const body = itemEl.querySelector('.item-body');
+  const d = new Date(rec.id);
+  const timeStr = fmtTime(d);
+  const hasTitle = rec.title && rec.title.trim();
+  if (titleEl) titleEl.textContent = hasTitle ? rec.title : timeStr;
+  if (metaEl) {
+    metaEl.innerHTML = `${hasTitle ? `<span>${timeStr}</span><span class="dot">·</span>` : ''}<span>${fmtDuration(rec.duration)}</span>`;
+  }
+  let noteEl = body.querySelector('.item-note-preview');
+  const noteText = rec.note && rec.note.trim() ? rec.note.trim() : '';
+  if (noteText) {
+    if (!noteEl) {
+      noteEl = document.createElement('div');
+      noteEl.className = 'item-note-preview';
+      body.appendChild(noteEl);
+    }
+    noteEl.textContent = noteText;
+  } else if (noteEl) {
+    noteEl.remove();
+  }
+}
+
+function toggleExpand(id) {
+  if (currentExpandedId && currentExpandedId !== id) {
+    flushSave(currentExpandedId);
+    const oldPanel = document.querySelector(`[data-panel="${currentExpandedId}"]`);
+    const oldItem = document.querySelector(`[data-id="${currentExpandedId}"]`);
+    if (oldPanel) oldPanel.classList.remove('show');
+    if (oldItem) oldItem.classList.remove('expanded');
+    stopAudio();
+  }
+  const panel = document.querySelector(`[data-panel="${id}"]`);
+  const item = document.querySelector(`[data-id="${id}"]`);
+  if (!panel) return;
+  if (panel.classList.contains('show')) {
+    flushSave(id);
+    panel.classList.remove('show');
+    item.classList.remove('expanded');
+    currentExpandedId = null;
+    stopAudio();
+  } else {
+    panel.classList.add('show');
+    item.classList.add('expanded');
+    currentExpandedId = id;
+  }
+}
+
+async function togglePlay(id) {
+  const rec = await dbGet(id);
+  if (!rec) return;
+  if (currentAudio && currentAudio.dataset.id === String(id)) {
+    if (currentAudio.paused) { currentAudio.play(); updatePlayIcon(id, true); }
+    else { currentAudio.pause(); updatePlayIcon(id, false); }
+    return;
+  }
+  stopAudio();
+  const url = URL.createObjectURL(rec.blob);
+  const audio = new Audio(url);
+  audio.dataset.id = String(id);
+  currentAudio = audio;
+  audio.addEventListener('timeupdate', () => {
+    const fill = document.querySelector(`[data-progress="${id}"]`);
+    const display = document.querySelector(`[data-display="${id}"]`);
+    if (fill && audio.duration) fill.style.transform = `scaleX(${audio.currentTime / audio.duration})`;
+    if (display) display.textContent = `${fmtDuration(audio.currentTime)} / ${fmtDuration(rec.duration)}`;
+  });
+  audio.addEventListener('ended', () => {
+    updatePlayIcon(id, false);
+    const fill = document.querySelector(`[data-progress="${id}"]`);
+    if (fill) fill.style.transform = 'scaleX(0)';
+    URL.revokeObjectURL(url);
+    currentAudio = null;
+  });
+  audio.play();
+  updatePlayIcon(id, true);
+}
+
+function updatePlayIcon(id, playing) {
+  const btn = document.querySelector(`[data-play="${id}"]`);
+  if (!btn) return;
+  btn.innerHTML = playing
+    ? `<svg viewBox="0 0 12 12" fill="currentColor"><rect x="2" y="2" width="3" height="8"/><rect x="7" y="2" width="3" height="8"/></svg>`
+    : `<svg viewBox="0 0 12 12" fill="currentColor"><polygon points="2,1 11,6 2,11"/></svg>`;
+}
+
+function stopAudio() { if (currentAudio) { currentAudio.pause(); currentAudio = null; } }
+
+async function startRecording() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    let options = {};
+    for (const t of ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm']) {
+      if (MediaRecorder.isTypeSupported(t)) { options.mimeType = t; break; }
+    }
+    mediaRecorder = new MediaRecorder(stream, options);
+    audioChunks = [];
+    mediaRecorder.addEventListener('dataavailable', e => {
+      if (e.data && e.data.size > 0) audioChunks.push(e.data);
+    });
+    mediaRecorder.addEventListener('stop', async () => {
+      stream.getTracks().forEach(t => t.stop());
+      const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/mp4' });
+      const duration = Math.round((Date.now() - recordStart) / 1000);
+      if (duration < 1) { toast('录音过短'); return; }
+      const id = Date.now();
+      await dbAdd({ id, blob, duration, title: '', note: '' });
+      toast('已保存');
+      render();
+    });
+    mediaRecorder.start();
+    recordStart = Date.now();
+    isRecording = true;
+    const btn = document.getElementById('recordBtn');
+    const status = document.getElementById('status');
+    btn.classList.add('recording');
+    status.classList.add('active');
+    const tick = () => {
+      const elapsed = Math.floor((Date.now() - recordStart) / 1000);
+      status.textContent = `录音中  ${fmtDuration(elapsed)}`;
+      if (elapsed >= MAX_DURATION) { stopRecording(); toast('已达5分钟上限'); }
+    };
+    tick();
+    recordTimer = setInterval(tick, 250);
+  } catch (err) {
+    console.error(err);
+    if (err.name === 'NotAllowedError') {
+      toast('麦克风权限被拒绝。请确保通过 https 网址访问，并在系统设置中允许 Safari 使用麦克风。', 4500);
+    } else if (err.name === 'NotFoundError') {
+      toast('未检测到麦克风');
+    } else {
+      toast('无法启动录音');
+    }
+  }
+}
+
+function stopRecording() {
+  if (!mediaRecorder || mediaRecorder.state === 'inactive') return;
+  mediaRecorder.stop();
+  isRecording = false;
+  clearInterval(recordTimer);
+  const btn = document.getElementById('recordBtn');
+  const status = document.getElementById('status');
+  btn.classList.remove('recording');
+  status.classList.remove('active');
+  status.textContent = '按下录音';
+}
+
+function askDelete(id) {
+  showModal({
+    title: '删除备忘', text: '此操作无法撤销，确认删除？',
+    confirmText: '删除', cancelText: '取消',
+    onConfirm: async () => {
+      hideModal();
+      stopAudio();
+      await dbDel(id);
+      if (currentExpandedId === id) currentExpandedId = null;
+      toast('已删除');
+      render();
+    }
+  });
+}
+
+function showModal({ title, text, confirmText, cancelText, onConfirm }) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalText').textContent = text;
+  const confirmBtn = document.getElementById('modalConfirm');
+  const cancelBtn = document.getElementById('modalCancel');
+  confirmBtn.textContent = confirmText;
+  if (cancelText) { cancelBtn.textContent = cancelText; cancelBtn.style.display = ''; }
+  else cancelBtn.style.display = 'none';
+  const newConfirm = confirmBtn.cloneNode(true);
+  confirmBtn.parentNode.replaceChild(newConfirm, confirmBtn);
+  newConfirm.addEventListener('click', onConfirm);
+  document.getElementById('modal').classList.add('show');
+}
+function hideModal() { document.getElementById('modal').classList.remove('show'); }
+
+document.getElementById('modalCancel').addEventListener('click', hideModal);
+document.getElementById('modal').addEventListener('click', e => {
+  if (e.target.id === 'modal') hideModal();
+});
+document.getElementById('recordBtn').addEventListener('click', () => {
+  if (isRecording) stopRecording(); else startRecording();
+});
+
+(async () => {
+  try { await openDB(); await render(); }
+  catch (err) { console.error(err); toast('初始化失败'); }
+})();
+
+document.addEventListener('dblclick', e => e.preventDefault());
+</script>
+</body>
+</html>
