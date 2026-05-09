@@ -45,61 +45,71 @@
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
   }
-  header { padding: 28px 28px 20px; border-bottom: 1px solid var(--line); position: relative; }
+  /* simplified header — just the en marker + count */
+  header {
+    padding: 22px 28px 14px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
   .title {
     font-family: var(--serif-en); font-size: 13px; font-weight: 400;
     letter-spacing: 0.32em; text-transform: uppercase;
-    color: var(--ink-fade); margin-bottom: 4px;
-  }
-  .subtitle {
-    font-family: var(--serif-cn); font-size: 22px; font-weight: 400;
-    letter-spacing: 0.05em; color: var(--ink);
+    color: var(--ink-fade);
   }
   .count {
-    position: absolute; top: 32px; right: 28px;
     font-family: var(--serif-en); font-size: 11px; letter-spacing: 0.2em;
     color: var(--ink-fade);
   }
   .list-wrap { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-  .list { padding: 8px 0 140px; }
+  .list { padding: 4px 0 140px; }
   .empty { padding: 80px 28px; text-align: center; color: var(--ink-fade); }
   .empty-mark {
     font-family: var(--serif-en); font-size: 36px; font-weight: 300;
     letter-spacing: 0.1em; margin-bottom: 16px; opacity: 0.4;
   }
   .empty-text { font-size: 14px; line-height: 1.8; letter-spacing: 0.05em; }
+
+  /* compact list item — single line for time + duration */
   .item {
-    padding: 18px 28px; border-bottom: 1px solid var(--line);
-    display: flex; align-items: flex-start; gap: 16px;
+    padding: 12px 28px;
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: flex-start; gap: 14px;
     cursor: pointer; transition: background 0.2s;
   }
   .item:active { background: var(--paper-dim); }
   .item.expanded { background: var(--paper-dim); }
   .item-num {
     font-family: var(--serif-en); font-size: 11px; letter-spacing: 0.15em;
-    color: var(--ink-fade); min-width: 28px;
-    font-variant-numeric: tabular-nums; padding-top: 3px;
+    color: var(--ink-fade); min-width: 24px;
+    font-variant-numeric: tabular-nums; padding-top: 2px;
   }
   .item-body { flex: 1; min-width: 0; }
-  .item-title {
-    font-family: var(--serif-cn); font-size: 16px; letter-spacing: 0.04em;
-    color: var(--ink); margin-bottom: 3px; font-variant-numeric: tabular-nums;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  .item-line {
+    display: flex; align-items: baseline; gap: 12px;
+    overflow: hidden;
   }
-  .item-meta {
-    font-family: var(--serif-en); font-size: 11px; letter-spacing: 0.18em;
-    color: var(--ink-fade); text-transform: uppercase;
+  .item-time {
+    font-family: var(--serif-cn); font-size: 15px; letter-spacing: 0.04em;
+    color: var(--ink); font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .item-duration {
+    font-family: var(--serif-en); font-size: 11px; letter-spacing: 0.15em;
+    color: var(--ink-fade);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
-  .item-meta .dot { margin: 0 8px; opacity: 0.5; }
   .item-note-preview {
     font-family: var(--serif-cn); font-size: 12px; color: var(--ink-fade);
-    margin-top: 6px; line-height: 1.5;
+    margin-top: 4px; line-height: 1.4;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     letter-spacing: 0.03em;
   }
+
   .panel {
-    display: none; padding: 4px 28px 24px; border-bottom: 1px solid var(--line);
+    display: none; padding: 4px 28px 22px; border-bottom: 1px solid var(--line);
     background: var(--paper-dim); animation: slideDown 0.25s ease-out;
   }
   .panel.show { display: block; }
@@ -107,37 +117,38 @@
     from { opacity: 0; transform: translateY(-6px); }
     to { opacity: 1; transform: translateY(0); }
   }
-  .field { margin-bottom: 14px; }
+  .field { margin-bottom: 12px; }
   .field-label {
     font-family: var(--serif-en); font-size: 10px; letter-spacing: 0.25em;
     text-transform: uppercase; color: var(--ink-fade);
     margin-bottom: 6px; display: block;
   }
-  .field-input, .field-textarea {
+  .field-textarea {
     width: 100%; background: var(--paper); border: 1px solid var(--line);
     padding: 10px 12px; font-family: var(--serif-cn); font-size: 14px;
     letter-spacing: 0.03em; color: var(--ink); line-height: 1.6;
     border-radius: 0; outline: none; transition: border-color 0.2s;
     user-select: text; -webkit-user-select: text;
     -webkit-appearance: none; appearance: none;
+    resize: none; min-height: 72px;
   }
-  .field-input:focus, .field-textarea:focus { border-color: var(--ink); }
-  .field-textarea { resize: none; min-height: 72px; font-family: var(--serif-cn); }
+  .field-textarea:focus { border-color: var(--ink); }
   .field-meta {
     font-family: var(--serif-en); font-size: 10px; letter-spacing: 0.2em;
     color: var(--ink-fade); margin-top: 4px; text-align: right;
     text-transform: uppercase; min-height: 14px;
   }
   .field-meta.saved { color: var(--ink-soft); }
-  .player { display: flex; align-items: center; gap: 14px; padding: 12px 0 14px; }
+
+  .player { display: flex; align-items: center; gap: 14px; padding: 10px 0 12px; }
   .play-btn {
-    width: 38px; height: 38px; border-radius: 50%;
+    width: 36px; height: 36px; border-radius: 50%;
     border: 1px solid var(--ink); background: transparent;
     cursor: pointer; display: flex; align-items: center; justify-content: center;
     flex-shrink: 0; transition: all 0.2s; color: var(--ink);
   }
   .play-btn:active { background: var(--ink); color: var(--paper); }
-  .play-btn svg { width: 12px; height: 12px; }
+  .play-btn svg { width: 11px; height: 11px; }
   .progress { flex: 1; height: 1px; background: var(--line); position: relative; }
   .progress-fill {
     position: absolute; inset: 0; background: var(--ink);
@@ -149,9 +160,9 @@
     color: var(--ink-fade); font-variant-numeric: tabular-nums;
     min-width: 70px; text-align: right;
   }
-  .actions { display: flex; gap: 8px; margin-top: 6px; }
+  .actions { display: flex; gap: 8px; margin-top: 4px; }
   .action-btn {
-    flex: 1; padding: 11px; background: transparent;
+    flex: 1; padding: 10px; background: transparent;
     border: 1px solid var(--ink); color: var(--ink);
     font-family: var(--serif-cn); font-size: 12px; letter-spacing: 0.15em;
     cursor: pointer; transition: all 0.2s;
@@ -159,6 +170,7 @@
   .action-btn:active { background: var(--ink); color: var(--paper); }
   .action-btn.delete { border-color: var(--accent); color: var(--accent); }
   .action-btn.delete:active { background: var(--accent); color: var(--paper); }
+
   .record-area {
     position: absolute; bottom: 0; left: 0; right: 0;
     padding: 24px 28px calc(24px + env(safe-area-inset-bottom));
@@ -198,6 +210,7 @@
     height: 14px; font-variant-numeric: tabular-nums;
   }
   .record-status.active { color: var(--accent); }
+
   .toast {
     position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
     background: var(--ink); color: var(--paper);
@@ -206,6 +219,7 @@
     transition: opacity 0.3s; max-width: 80%; text-align: center; line-height: 1.5;
   }
   .toast.show { opacity: 1; }
+
   .modal-bg {
     position: fixed; inset: 0; background: rgba(0, 0, 0, 0.4);
     z-index: 50; display: none; align-items: center; justify-content: center;
@@ -228,7 +242,6 @@
 <div class="app">
   <header>
     <div class="title">Voice Memo</div>
-    <div class="subtitle">语 · 音 · 备 · 忘</div>
     <div class="count" id="count">— 条</div>
   </header>
   <div class="list-wrap"><div class="list" id="list"></div></div>
@@ -306,6 +319,7 @@ const MAX_DURATION = 5 * 60;
 
 const pad = n => String(n).padStart(2, '0');
 const fmtTime = d => `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const fmtTimeFile = d => `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
 const fmtDuration = sec => `${pad(Math.floor(sec/60))}:${pad(Math.floor(sec%60))}`;
 const escapeHTML = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -332,34 +346,19 @@ async function render() {
     const d = new Date(item.id);
     const num = pad(items.length - idx);
     const timeStr = fmtTime(d);
-    const hasTitle = item.title && item.title.trim();
-    const titleText = hasTitle ? item.title : timeStr;
     const noteText = item.note && item.note.trim() ? item.note.trim() : '';
     return `
       <div class="item" data-id="${item.id}">
         <div class="item-num">${num}</div>
         <div class="item-body">
-          <div class="item-title">${escapeHTML(titleText)}</div>
-          <div class="item-meta">
-            ${hasTitle ? `<span>${timeStr}</span><span class="dot">·</span>` : ''}
-            <span>${fmtDuration(item.duration)}</span>
+          <div class="item-line">
+            <span class="item-time">${timeStr}</span>
+            <span class="item-duration">${fmtDuration(item.duration)}</span>
           </div>
           ${noteText ? `<div class="item-note-preview">${escapeHTML(noteText)}</div>` : ''}
         </div>
       </div>
       <div class="panel" data-panel="${item.id}">
-        <div class="field">
-          <label class="field-label">标题</label>
-          <input class="field-input" type="text" data-title-input="${item.id}"
-            value="${hasTitle ? escapeHTML(item.title) : ''}"
-            placeholder="为这条录音命名（留空则用时间）" maxlength="80">
-        </div>
-        <div class="field">
-          <label class="field-label">备注</label>
-          <textarea class="field-textarea" data-note-input="${item.id}"
-            placeholder="记下要点、关键词、待办……" rows="3">${item.note ? escapeHTML(item.note) : ''}</textarea>
-          <div class="field-meta" data-save-status="${item.id}"></div>
-        </div>
         <div class="player">
           <button class="play-btn" data-play="${item.id}" aria-label="播放">
             <svg viewBox="0 0 12 12" fill="currentColor"><polygon points="2,1 11,6 2,11"/></svg>
@@ -367,7 +366,14 @@ async function render() {
           <div class="progress"><div class="progress-fill" data-progress="${item.id}"></div></div>
           <div class="time-display" data-display="${item.id}">${fmtDuration(0)} / ${fmtDuration(item.duration)}</div>
         </div>
+        <div class="field">
+          <label class="field-label">备注</label>
+          <textarea class="field-textarea" data-note-input="${item.id}"
+            placeholder="记下要点、关键词、待办……" rows="3">${item.note ? escapeHTML(item.note) : ''}</textarea>
+          <div class="field-meta" data-save-status="${item.id}"></div>
+        </div>
         <div class="actions">
+          <button class="action-btn" data-export="${item.id}">导出</button>
           <button class="action-btn delete" data-delete="${item.id}">删除</button>
         </div>
       </div>
@@ -390,14 +396,11 @@ function attachListHandlers() {
   document.querySelectorAll('[data-play]').forEach(el => {
     el.addEventListener('click', e => { e.stopPropagation(); togglePlay(Number(el.dataset.play)); });
   });
+  document.querySelectorAll('[data-export]').forEach(el => {
+    el.addEventListener('click', e => { e.stopPropagation(); handleExport(Number(el.dataset.export)); });
+  });
   document.querySelectorAll('[data-delete]').forEach(el => {
     el.addEventListener('click', e => { e.stopPropagation(); askDelete(Number(el.dataset.delete)); });
-  });
-  document.querySelectorAll('[data-title-input]').forEach(el => {
-    const id = Number(el.dataset.titleInput);
-    el.addEventListener('click', e => e.stopPropagation());
-    el.addEventListener('input', () => scheduleSave(id, 'title', el.value));
-    el.addEventListener('blur', () => flushSave(id));
   });
   document.querySelectorAll('[data-note-input]').forEach(el => {
     const id = Number(el.dataset.noteInput);
@@ -430,7 +433,6 @@ async function flushSave(id) {
 
   const rec = await dbGet(id);
   if (!rec) return;
-  if ('title' in updates) rec.title = updates.title;
   if ('note' in updates) rec.note = updates.note;
   await dbAdd(rec);
 
@@ -442,16 +444,7 @@ async function flushSave(id) {
 function refreshItemDisplay(id, rec) {
   const itemEl = document.querySelector(`.item[data-id="${id}"]`);
   if (!itemEl) return;
-  const titleEl = itemEl.querySelector('.item-title');
-  const metaEl = itemEl.querySelector('.item-meta');
   const body = itemEl.querySelector('.item-body');
-  const d = new Date(rec.id);
-  const timeStr = fmtTime(d);
-  const hasTitle = rec.title && rec.title.trim();
-  if (titleEl) titleEl.textContent = hasTitle ? rec.title : timeStr;
-  if (metaEl) {
-    metaEl.innerHTML = `${hasTitle ? `<span>${timeStr}</span><span class="dot">·</span>` : ''}<span>${fmtDuration(rec.duration)}</span>`;
-  }
   let noteEl = body.querySelector('.item-note-preview');
   const noteText = rec.note && rec.note.trim() ? rec.note.trim() : '';
   if (noteText) {
@@ -531,6 +524,35 @@ function updatePlayIcon(id, playing) {
 
 function stopAudio() { if (currentAudio) { currentAudio.pause(); currentAudio = null; } }
 
+async function handleExport(id) {
+  const rec = await dbGet(id);
+  if (!rec) return;
+
+  // determine extension based on blob type
+  const mime = rec.blob.type || 'audio/mp4';
+  let ext = 'm4a';
+  if (mime.includes('webm')) ext = 'webm';
+  else if (mime.includes('ogg')) ext = 'ogg';
+  else if (mime.includes('mp4') || mime.includes('mp4a')) ext = 'm4a';
+  else if (mime.includes('wav')) ext = 'wav';
+  else if (mime.includes('mpeg')) ext = 'mp3';
+
+  const d = new Date(rec.id);
+  const filename = `voice-memo-${fmtTimeFile(d)}.${ext}`;
+
+  const url = URL.createObjectURL(rec.blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 100);
+  toast('已开始下载');
+}
+
 async function startRecording() {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -549,7 +571,7 @@ async function startRecording() {
       const duration = Math.round((Date.now() - recordStart) / 1000);
       if (duration < 1) { toast('录音过短'); return; }
       const id = Date.now();
-      await dbAdd({ id, blob, duration, title: '', note: '' });
+      await dbAdd({ id, blob, duration, note: '' });
       toast('已保存');
       render();
     });
@@ -570,7 +592,7 @@ async function startRecording() {
   } catch (err) {
     console.error(err);
     if (err.name === 'NotAllowedError') {
-      toast('麦克风权限被拒绝。请确保通过 https 网址访问，并在系统设置中允许 Safari 使用麦克风。', 4500);
+      toast('麦克风权限被拒绝。请在系统设置中允许 Safari 使用麦克风。', 4000);
     } else if (err.name === 'NotFoundError') {
       toast('未检测到麦克风');
     } else {
